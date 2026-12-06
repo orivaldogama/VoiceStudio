@@ -827,6 +827,7 @@ async def dub_download(
     dual: bool = Query(False, description="When burn_subs=1, render translated on top of italicised original."),
     karaoke: bool = Query(False, description="When burn_subs=1, burn a word-timed karaoke highlight (ASS) instead of line subtitles. Ignored when dual=1 (dual karaoke is unsupported — the line burn renders instead)."),
     out_format: str = Query("m4a", description="Audio-only jobs (#119): output container — wav, m4a, mp3, or flac. Ignored for video jobs."),
+    use_video_lip_sync: bool = Query(False, description="Use the MuseTalk lip-synced video as source instead of the original video (when available)."),
 ):
     # Strict allowlist on the path param BEFORE it reaches any filesystem
     # path or ffmpeg argv (export dir, retime work path, slice paths). Real
@@ -952,6 +953,14 @@ async def dub_download(
     # Audio jobs returned above and need no source media (a subtitle-only job
     # has none); only the video export resolves it.
     video_path = _dub_artifact(job.get("video_path"), job_id, missing_detail="Source video not found")
+    
+    # MuseTalk lip-sync: use the lip-synced video as source when requested and available
+    if use_video_lip_sync and default_track and default_track != "original":
+        from services.musetalk_lipsync import get_lipsync_video_path
+        lipsync_path = get_lipsync_video_path(job_id, default_track)
+        if lipsync_path:
+            logger.info("Using lip-synced video for export: job=%s lang=%s", job_id, default_track)
+            video_path = lipsync_path
 
     # Determine whether this export should drive video through a per-segment
     # retime (legacy stretch_video Mode B, or Smart Fit). Retime is keyed off

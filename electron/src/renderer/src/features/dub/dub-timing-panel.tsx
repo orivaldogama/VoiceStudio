@@ -35,7 +35,7 @@ const KNOBS = [
   { key: 'min_audio_rate', label: 'dub.fit_min_speed', min: 0.5, max: 1, defaultValue: 0.85 },
 ] as const;
 
-const modeKey = (value: Strategy) => (value === 'strict_slot' ? 'lip_sync' : value);
+const modeKey = (value: Strategy) => (value === 'strict_slot' ? 'audio_lip_sync' : value);
 
 /** Segmented icon buttons, each explained by its tooltip. */
 function Segmented<V extends string>({

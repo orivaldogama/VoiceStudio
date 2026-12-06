@@ -22,6 +22,7 @@ export interface DubExportOptions {
   dual: boolean;
   karaoke: boolean;
   bitrate: string;
+  useVideoLipSync?: boolean;
 }
 export const BED_LEVEL_DEFAULT = 100;
 export const BED_LEVEL_MAX = 400;
@@ -36,7 +37,7 @@ function setBedLevel(query: URLSearchParams, preserveBg: boolean, bedLevel: numb
   if (preserveBg && level !== BED_LEVEL_DEFAULT) query.set('bed_level', String(level / 100));
 }
 export function dubExportRequest(options: DubExportOptions) {
-  const { jobId, format, track, tracks, preserveBg, bedLevel, burn, dual, karaoke, bitrate } =
+  const { jobId, format, track, tracks, preserveBg, bedLevel, burn, dual, karaoke, bitrate, useVideoLipSync } =
     options;
   if (!jobId || !track || (format === 'mp4' && (!tracks.length || !tracks.includes(track))))
     throw new Error('No export track selected');
@@ -53,6 +54,9 @@ export function dubExportRequest(options: DubExportOptions) {
     query.set('burn_subs', String(burn));
     query.set('dual', String(burn && dual));
     query.set('karaoke', String(burn && karaoke && !dual));
+    if (useVideoLipSync && track !== 'original') {
+      query.set('use_video_lip_sync', 'true');
+    }
   } else if (format === 'wav' || format === 'mp3') {
     endpoint = format === 'wav' ? 'download-audio' : 'download-mp3';
     query.set('preserve_bg', String(preserveBg));
@@ -82,6 +86,7 @@ export interface DubExportPreferences {
   dual?: boolean;
   karaoke?: boolean;
   bitrate?: string;
+  useVideoLipSync?: boolean;
 }
 export function restoreExportPreferences(raw: unknown): DubExportPreferences {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -96,7 +101,7 @@ export function restoreExportPreferences(raw: unknown): DubExportPreferences {
   if (typeof value.track === 'string') result.track = value.track;
   if (Array.isArray(value.excluded))
     result.excluded = value.excluded.filter((code): code is string => typeof code === 'string');
-  for (const key of ['preserveBg', 'burn', 'dual', 'karaoke'] as const)
+  for (const key of ['preserveBg', 'burn', 'dual', 'karaoke', 'useVideoLipSync'] as const)
     if (typeof value[key] === 'boolean') result[key] = value[key];
   if (typeof value.bedLevel === 'number' && Number.isFinite(value.bedLevel))
     result.bedLevel = clampBedLevel(value.bedLevel);

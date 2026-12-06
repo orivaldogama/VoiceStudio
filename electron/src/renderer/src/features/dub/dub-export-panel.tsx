@@ -153,6 +153,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
         dual,
         karaoke,
         bitrate,
+        useVideoLipSync: preferences.useVideoLipSync,
       });
       const url = apiPath(request.path);
       const saved = await saveExport(url, request.name);
@@ -257,6 +258,21 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
                   setExcluded(on ? excluded.filter((item) => item !== code) : [...excluded, code]),
               ),
             )}
+          </div>
+        )}
+        {format === 'mp4' && !undubbed && (
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">{t('dub.lip_sync_video')}</p>
+            <div className="flex items-center gap-2">
+              <Switch
+                size="sm"
+                checked={preferences.useVideoLipSync ?? false}
+                onCheckedChange={(checked) => setDubExportPreferences({ useVideoLipSync: checked })}
+                disabled={locked}
+              />
+              <span className="text-xs text-muted-foreground">{t('export.lip_sync_video')}</span>
+              <DubInfoTip text={t('export.lip_sync_video_hint')} />
+            </div>
           </div>
         )}
         <div className="space-y-2">

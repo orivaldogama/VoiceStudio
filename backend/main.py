@@ -818,6 +818,7 @@ def _phase_a_build_inner() -> None:
         dub_generate,
         dub_export,
         dub_translate,
+        dub_lipsync,  # MuseTalk lip-sync for dubbed videos
         projects,
         glossary,
         engines,
@@ -858,7 +859,7 @@ def _phase_a_build_inner() -> None:
     _router_modules.extend([
         api_activity,
         system, profiles, profile_images, exports, generation, voice_convert, sfx, dub_core, dub_generate,
-        dub_export, dub_translate, projects, glossary, engines, tools,
+        dub_export, dub_translate, dub_lipsync, projects, glossary, engines, tools,
         stories, setup, gallery, demo_assets_router, archetypes, describe_voice, community,
         batch, watermark, events, capture, capture_ws, speech_platform, dictation,
         openai_compat, elevenlabs_compat, tts_stream, marketplace, personas, sonitranslate,

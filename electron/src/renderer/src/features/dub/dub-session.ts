@@ -205,6 +205,8 @@ export interface DubSession {
   };
   lastExport?: { path: string; savedAt: number };
   exportedRequestKeys?: Record<string, string>;
+  /** MuseTalk lip-sync state per language track. */
+  lipsync?: Record<string, import('./dub-lip-sync').LipSyncTrack>;
   generatedRequestKeys?: Record<string, string>;
   pendingRequestKey?: string;
   fingerprintsByLang?: Record<string, Record<string, string>>;

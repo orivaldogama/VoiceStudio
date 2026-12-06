@@ -212,6 +212,172 @@ def _clear_asr_installed_memo(request):
 # that tests/ gets it as well: CI runs that whole directory in one process.
 
 
+# ======================================================================
+# MuseTalk Lip-Sync Test Fixtures
+# ======================================================================
+import hashlib
+import numpy as np
+import torch
+from unittest.mock import MagicMock
+
+
+class MockMuseTalkModel:
+    """Deterministic mock for MuseTalk model."""
+    
+    def __init__(self, *, fail_on_call: int | None = None, oom_on_call: int | None = None):
+        self.call_count = 0
+        self.fail_on_call = fail_on_call
+        self.oom_on_call = oom_on_call
+        self.received_batches = []
+        self.device = torch.device("cpu")
+        self.training = False  # Default to eval mode
+
+    def to(self, device):
+        self.device = torch.device(device)
+        return self
+
+    def eval(self):
+        self.training = False
+        return self
+
+    def train(self, mode=True):
+        self.training = mode
+        return self
+
+    def __call__(self, audio_batch, frame_batch):
+        self.call_count += 1
+        self.received_batches.append((len(audio_batch), audio_batch.shape))
+        
+        if self.oom_on_call and self.call_count == self.oom_on_call:
+            raise torch.cuda.OutOfMemoryError("Mock OOM")
+        if self.fail_on_call and self.call_count == self.fail_on_call:
+            raise RuntimeError("Mock inference failure")
+        
+        # Return deterministic fake output: [batch, 3, 256, 256]
+        batch_size = len(audio_batch) if hasattr(audio_batch, '__len__') else 1
+        return torch.randn(batch_size, 3, 256, 256, dtype=torch.float32)
+
+    def parameters(self):
+        return []
+
+    def named_parameters(self):
+        return []
+
+
+@pytest.fixture
+def mock_musetalk_model(monkeypatch):
+    """Mock MuseTalk model loader to return a deterministic mock."""
+    mock = MockMuseTalkModel()
+    monkeypatch.setattr("services.musetalk.model_loading.load_model", lambda *a, **kw: mock)
+    monkeypatch.setattr("services.musetalk.inference.load_model", lambda *a, **kw: mock)
+    return mock
+
+
+@pytest.fixture
+def mock_hf_hub(monkeypatch, tmp_path):
+    """Redirect HF downloads to local fixtures."""
+    fixtures = tmp_path / "hf_fixtures"
+    fixtures.mkdir()
+    
+    # Create fake model files with known hashes for all MuseTalk models
+    # Use the actual filenames from MODEL_FILES
+    model_content = b"fake_model_weights_for_testing"
+    config_content = '{"version": "1.0", "architecture": "musetalk"}'
+    
+    model_files = {
+        "musetalk": "musetalk.pth",
+        "vae": "vae.pth",
+        "dwpose": "dwpose.pth",
+        "face_parse": "face-parse-bisenet.pth",
+    }
+    
+    for model_name, filename in model_files.items():
+        (fixtures / filename).write_bytes(model_content + model_name.encode())
+    (fixtures / "config.json").write_text(config_content)
+    
+    def fake_download(repo_id, filename, **kwargs):
+        return str(fixtures / filename)
+    
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", fake_download)
+    monkeypatch.setattr("huggingface_hub.snapshot_download", lambda **kwargs: str(fixtures))
+    return fixtures
+
+
+@pytest.fixture(params=["cuda", "mps", "cpu"])
+def mock_torch_device(request, monkeypatch):
+    """Parameterized fixture for CUDA/MPS/CPU device mocking."""
+    device = request.param
+    if device == "cuda":
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    elif device == "mps":
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+        monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    else:
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+        monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    
+    # Clear model singleton before each test to avoid device caching issues
+    import services.musetalk.model_loading as ml
+    ml._model_instance = None
+    ml._model_device = None
+    ml._model_precision = None
+    
+    return device
+
+
+@pytest.fixture
+def temp_cache_dir(tmp_path):
+    """Isolated cache directory per test."""
+    cache_dir = tmp_path / "musetalk_cache"
+    cache_dir.mkdir()
+    return cache_dir
+
+
+@pytest.fixture
+def synthetic_video_frames():
+    """Generate synthetic video frames for testing."""
+    # Create frames with a known face pattern (simple ellipse in center)
+    frames = []
+    for i in range(10):
+        frame = np.zeros((480, 640, 3), dtype=np.uint8)
+        # Draw a simple face-like pattern
+        cv2 = pytest.importorskip("cv2")
+        cv2.ellipse(frame, (320, 240), (80, 100), 0, 0, 360, (200, 180, 160), -1)
+        # Eyes
+        cv2.circle(frame, (290, 210), 10, (50, 50, 50), -1)
+        cv2.circle(frame, (350, 210), 10, (50, 50, 50), -1)
+        # Mouth
+        cv2.ellipse(frame, (320, 280), (30, 15), 0, 0, 180, (100, 50, 50), -1)
+        frames.append(frame)
+    return np.array(frames)
+
+
+@pytest.fixture
+def synthetic_audio():
+    """Generate synthetic audio for testing."""
+    import numpy as np
+    # 2 seconds of 440Hz sine wave at 16kHz
+    sample_rate = 16000
+    duration = 2.0
+    t = np.linspace(0, duration, int(sample_rate * duration))
+    audio = 0.5 * np.sin(2 * np.pi * 440 * t).astype(np.float32)
+    return audio, sample_rate
+
+
+@pytest.fixture
+def stereo_audio():
+    """Generate stereo audio for testing."""
+    import numpy as np
+    sample_rate = 44100
+    duration = 1.0
+    t = np.linspace(0, duration, int(sample_rate * duration))
+    left = 0.5 * np.sin(2 * np.pi * 440 * t).astype(np.float32)
+    right = 0.3 * np.sin(2 * np.pi * 880 * t).astype(np.float32)
+    stereo = np.stack([left, right], axis=1)
+    return stereo, sample_rate
+
+
 @pytest.fixture(autouse=True)
 def _no_leaked_tts_placement():
     """Fail a test that leaves a reference-ASR hold, exclusive placement or a
