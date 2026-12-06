@@ -596,6 +596,8 @@ def list_models():
     for m in KNOWN_MODELS:
         # Sound effects (#3577) are not speech: they install only from Tools >
         # Sound effects, never from this library (whose families are speech).
+        # LipSync models stay visible so the Dubbing export panel can check
+        # their install state via this endpoint.
         if str(m.get("role", "")).upper() == "SFX":
             continue
         cached = cached_by_repo.get(m["repo_id"])

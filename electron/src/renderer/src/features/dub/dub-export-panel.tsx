@@ -1,7 +1,7 @@
 import { dubPreservesBackground } from './dub-flow-state';
 import { dubGuideState } from './dub-project-guide';
 import { translationTargetCode } from '@/lib/translation-targets';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
@@ -98,6 +98,29 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
   const error = job.jobId === session.jobId ? job.error : null;
   const setError = (message: string | null) =>
     dubExportJob.setState((state) => ({ ...state, jobId: session.jobId, error: message }));
+  // MuseTalk lip-sync model install state
+  const [installingMuseTalk, setInstallingMuseTalk] = useState(false);
+  const [musetalkInstalled, setMusetalkInstalled] = useState(false);
+  useEffect(() => {
+    apiJson('/models').then((data: any) => {
+      const m = (data.models || data || []).find((x: any) => x.repo_id === 'TMElyralab/MuseTalk');
+      setMusetalkInstalled(Boolean(m?.installed || m?.cache_complete));
+    }).catch(() => {});
+  }, []);
+  const installMuseTalk = async () => {
+    setInstallingMuseTalk(true);
+    try {
+      await apiJson('/models/install', {
+        method: 'POST',
+        body: JSON.stringify({ repo_id: 'TMElyralab/MuseTalk' }),
+      });
+      setMusetalkInstalled(true);
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setInstallingMuseTalk(false);
+    }
+  };
   const tracks = ['original', ...session.tracks];
   const selected = tracks.filter((code) => !excluded.includes(code));
   // Before any dub, the transcript still exports: as subtitles, or burned into
@@ -268,11 +291,27 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
                 size="sm"
                 checked={preferences.useVideoLipSync ?? false}
                 onCheckedChange={(checked) => setDubExportPreferences({ useVideoLipSync: checked })}
-                disabled={locked}
+                disabled={locked || !musetalkInstalled}
               />
               <span className="text-xs text-muted-foreground">{t('export.lip_sync_video')}</span>
               <DubInfoTip text={t('export.lip_sync_video_hint')} />
             </div>
+            {!musetalkInstalled && (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  disabled={installingMuseTalk}
+                  onClick={installMuseTalk}
+                >
+                  {installingMuseTalk ? t('models.installing') : t('dub.lip_sync_install_model')}
+                </Button>
+                <span className="text-xs text-muted-foreground">{t('dub.lip_sync_model_not_installed')}</span>
+              </div>
+            )}
+            {musetalkInstalled && (
+              <span className="text-xs text-green-600">{t('dub.lip_sync_model_ready')}</span>
+            )}
           </div>
         )}
         <div className="space-y-2">

@@ -1043,7 +1043,10 @@
     "lip_sync_cancel": "Cancel",
     "lip_sync_retry": "Retry",
     "timing_audio_lip_sync": "Audio lip-sync",
-    "timing_audio_lip_sync_hint": "Aligns audio duration only. For visual lip-sync where mouth matches speech, use Video lip-sync in Export panel."
+    "timing_audio_lip_sync_hint": "Aligns audio duration only. For visual lip-sync where mouth matches speech, use Video lip-sync in Export panel.",
+    "lip_sync_install_model": "Install MuseTalk model",
+    "lip_sync_model_not_installed": "Model not installed — install to enable video lip-sync",
+    "lip_sync_model_ready": "MuseTalk model installed ✓"
   },
   "dub_workflow": {
     "transcribing_audio": "ऑडियो ट्रांसक्राइब किया जा रहा है...",

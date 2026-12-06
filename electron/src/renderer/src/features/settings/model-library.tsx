@@ -62,6 +62,7 @@ function packModelFamily(model: CatalogueModel): ModelFamily {
   );
   if (declared) return declared as ModelFamily;
   const role = model.role.toLowerCase();
+  if (role === 'lipsync') return 'lipsync';
   return role === 'translation' ? 'translation' : role === 'tts' ? 'tts' : 'asr';
 }
 

@@ -544,3 +544,20 @@ models:
     engines: []
     size_gb: 10.5
     note: "Installed from Tools > Sound effects. NVIDIA GPU only. Apache-2.0."
+
+  # ── Video lip-sync (not speech) ───────────────────────────────────────
+
+  # Role LipSync is non-speech: no TTS/ASR picker lists it. The weights are
+  # installed on demand from the Dubbing export panel when the user enables
+  # "Video lip-sync" (MuseTalk). Apache-2.0 licence.
+  - repo_id: "TMElyralab/MuseTalk"
+    label: "MuseTalk v1.0 (video lip-sync for dubbing, 256x256 @ 25fps)"
+    role: LipSync
+    engines: []
+    size_gb: 5.5
+    known_files:
+      - musetalk.pth
+      - vae.pth
+      - dwpose.pth
+      - face-parse-bisenet.pth
+    note: "Installed on demand from Dubbing > Export > Video lip-sync. NVIDIA GPU recommended (8GB+ VRAM), CPU fallback available. Apache-2.0."
