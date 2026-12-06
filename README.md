@@ -70,7 +70,7 @@
     <td width="50%" valign="top">
       <a href="docs/media/electron/dubbing.png"><img src="docs/media/electron/dubbing.webp" alt="Video dubbing workspace" width="100%" /></a><br />
       <strong><a href="docs/electron-dubbing.md">Video dubbing</a></strong><br />
-      Translate and dub videos with speech timed to the original.
+      Translate and dub videos with speech timed to the original — now with <strong>MuseTalk video lip-sync</strong> that re-animates the speaker's mouth to match the dubbed audio.
     </td>
   </tr>
   <tr>
@@ -101,6 +101,7 @@
 
 - **Dictate & transcribe** — A floating dictation widget and local transcription
 - **Narrate & batch** — Stories, audiobooks and queued jobs
+- **Video lip-sync (MuseTalk)** — Generate a new video where the speaker's mouth movements match the dubbed audio, per language track. Enable in the Export panel.
 - **Connect & automate** — Local API, MCP, reusable recipes and watch folders
 
 Start with **VoiceStudio** (default, powered by k2-fsa/OmniVoice), or pick from dozens of other engines in the Model Manager. See the [features & engine catalog](docs/feature-catalog.md).
@@ -500,7 +501,7 @@ Upgrading from 0.5.3 or older (the Tauri app)? [Install the new app separately](
 | Need | Start here |
 |---|---|
 | Setup help | [Troubleshooting](docs/install/troubleshooting.md) · [Model downloads](docs/downloading-models.md) |
-| Guides | [Multi-speaker dubbing](docs/dubbing/multi-speaker-guide.md) · [Expressive speech](docs/expressive-speech.md) · [Exporting dubs](docs/dubbing/export.md) |
+| Guides | [Multi-speaker dubbing](docs/dubbing/multi-speaker-guide.md) · [Expressive speech](docs/expressive-speech.md) · [Exporting dubs](docs/dubbing/export.md) · [MuseTalk video lip-sync](docs/specs/musetalk-lipsync-integration.md) |
 | Models & quality | [Engine guides](docs/engines/README.md) · [whisper.cpp ASR](docs/engines/whisper-cpp.md) · [Benchmarks](docs/benchmarks.md) |
 | Integrations | [CLI](docs/install/script.md#terminal-command) · [Local API](docs/speech-platform.md) · [MCP](docs/mcp.md) · [Examples](examples/README.md) |
 | Phone apps | [iOS and Android](docs/mobile.md) |
